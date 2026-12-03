@@ -1,4 +1,4 @@
-/* 평신도 배움터: 화면과 동작 (체험판, 이 기기의 저장소만 사용) */
+/* 늘사랑 배움 센터: 화면과 동작 (체험판, 이 기기의 저장소만 사용) */
 (function () {
   "use strict";
   var C = window.CONFIG, app = document.getElementById("app");
@@ -157,8 +157,8 @@
     var u = me();
     var menu = [["study", "book", "성경공부"], ["videos", "play", "동영상"], ["library", "folder", "자료실"], ["courses", "calendar", "교육 신청"], ["upload", "upload", "자료 등록"], ["my", "person", "나의 학습"]];
     var news = visible().slice(-3).reverse();
-    return '<p class="hello">' + (u ? esc(u.name) + " 님, 반갑습니다." : "어서 오세요.") + "</p>" +
-      '<h1 tabindex="-1">무엇을 찾으시나요?</h1>' + searchForm("search", "", "교재나 영상 이름을 적어 주세요") +
+    return (u ? '<p class="hello">' + esc(u.name) + " 님, 반갑습니다.</p>" : "") +
+      '<h1 tabindex="-1">오신 것을 환영합니다</h1>' + searchForm("search", "", "교재나 영상 이름을 적어 주세요") +
       (u ? "" : '<div class="actions"><a class="btn btn-primary" href="#/login">로그인하기</a></div>') +
       (u && !isMember(u) ? '<div class="notice-box"><p>' + (u.status === "inactive" ? "이용이 중지된 계정입니다. 교회 사무실에 문의해 주세요." : "가입 확인을 기다리는 중입니다. 교회에서 승인하면 교회 회원 자료를 보고 신청하실 수 있습니다.") + "</p></div>" : "") +
       "<h2>추천 성경공부</h2>" +
@@ -381,7 +381,7 @@
     var u = me(); if (!u) return needLogin("관리자");
     if (!isStaff(u)) return '<h1 tabindex="-1">관리자</h1><div class="notice-box err"><p>이 화면은 교육 담당자와 관리자만 볼 수 있습니다.</p></div><div class="actions"><a class="btn" href="#/">처음 화면으로</a></div>';
     var tabs = [["", "승인 대기"], ["stats", "통계"], ["logs", "변경 이력"]];
-    if (isAdmin(u)) tabs.splice(1, 0, ["members", "회원 권한"], ["courses", "교육 일정"], ["notices", "공지"]);
+    if (isAdmin(u)) tabs.splice(1, 0, ["members", "회원 권한"], ["resources", "자료 관리"], ["courses", "교육 일정"], ["notices", "공지"]);
     var tab = p.get("tab") || "", h = '<h1 tabindex="-1">관리자</h1><nav class="chips" aria-label="관리 메뉴">' +
       tabs.map(function (t) { return '<a class="chip" href="' + href("admin", { tab: t[0] }) + '"' + (tab === t[0] ? ' aria-current="true"' : "") + ">" + t[1] + "</a>"; }).join("") + "</nav>";
     function rejectForm(action, id, label) {
@@ -394,6 +394,11 @@
           '<td><label class="visually-hidden" for="st-' + m.id + '">' + esc(m.name) + ' 상태</label><select id="st-' + m.id + '" data-change="status" data-id="' + m.id + '"' + (m.id === u.id ? " disabled" : "") + ">" +
           Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (m.status === k ? " selected" : "") + ">" + STATUS[k] + "</option>"; }).join("") + "</select></td></tr>";
       }).join("") + "</tbody></table></div>";
+    } else if (tab === "resources" && isAdmin(u)) {
+      var all = db.resources.slice().reverse();
+      h += "<h2>자료 관리</h2><p>올라온 자료를 모두 보여 줍니다. 지운 자료는 되돌릴 수 없습니다.</p>" + (all.length ? '<ul class="plain rows">' + all.map(function (r) {
+        return '<li><div class="row"><a class="row-title" href="#/resource/' + r.id + '">' + esc(r.title) + '</a><span class="row-meta">' + esc(r.type) + ", " + esc(r.status) + (r.fileName ? ", 첨부 파일 있음" : "") + '</span><span class="row-side"><a class="btn" href="' + href("upload", { id: r.id }) + '">고치기</a> <button class="btn" data-action="res-del" data-id="' + r.id + '">지우기</button></span></div></li>';
+      }).join("") + "</ul>" : empty("올라온 자료가 없습니다.", "#/upload", "자료 올리러 가기"));
     } else if (tab === "courses" && isAdmin(u)) {
       h += '<h2>교육 일정 올리기</h2><div id="formErr" role="alert" tabindex="-1"></div><form data-form="course" novalidate>' +
         '<div class="field"><label for="c-title">교육 이름</label><input id="c-title" name="title" type="text" maxlength="80"></div>' +
@@ -405,7 +410,7 @@
         '<div class="field"><label for="c-end">마치는 날</label><input id="c-end" name="endAt" type="date"></div>' +
         '<div class="field"><label for="c-dead">신청 마감 날</label><input id="c-dead" name="deadline" type="date"></div>' +
         '<button class="btn btn-primary">교육 일정 올리기</button></form>' +
-        "<h2>올린 교육 일정</h2>" + (db.courses.length ? '<ul class="plain rows">' + db.courses.map(function (c) { return '<li><div class="row"><span class="row-title">' + esc(c.title) + '</span><span class="row-meta">' + fmtDate(c.startAt) + "부터, 정원 " + c.capacity + "명</span></div></li>"; }).join("") + "</ul>" : empty("올린 교육 일정이 없습니다."));
+        "<h2>올린 교육 일정</h2>" + (db.courses.length ? '<ul class="plain rows">' + db.courses.map(function (c) { return '<li><div class="row"><span class="row-title">' + esc(c.title) + '</span><span class="row-meta">' + fmtDate(c.startAt) + "부터, 정원 " + c.capacity + '명</span><span class="row-side"><button class="btn" data-action="course-del" data-id="' + c.id + '">지우기</button></span></div></li>'; }).join("") + "</ul>" : empty("올린 교육 일정이 없습니다."));
     } else if (tab === "notices" && isAdmin(u)) {
       h += '<h2>공지 쓰기</h2><div id="formErr" role="alert" tabindex="-1"></div><form data-form="notice" novalidate><div class="field"><label for="n-title">제목</label><input id="n-title" name="title" type="text" maxlength="60"></div><div class="field"><label for="n-body">내용</label><textarea id="n-body" name="body" maxlength="500"></textarea></div><button class="btn btn-primary">공지 올리기</button></form>' +
         "<h2>올린 공지</h2>" + (db.notices.length ? '<ul class="plain rows">' + db.notices.map(function (n) { return '<li><div class="row"><span class="row-title">' + esc(n.title) + '</span><span class="row-meta">' + fmtDate(n.publishedAt) + '</span><span class="row-side"><button class="btn" data-action="notice-del" data-id="' + n.id + '">내리기</button></span></div></li>'; }).join("") + "</ul>" : empty("올린 공지가 없습니다."));
@@ -458,7 +463,7 @@
     var name = seg[0] || "home", view = V[name] || V.notfound;
     app.innerHTML = view(seg.slice(1), new URLSearchParams(parts[1] || ""));
     var u = me(), h1 = app.querySelector("h1");
-    document.title = (h1 ? h1.textContent + " | " : "") + C.churchName + " 평신도 배움터";
+    document.title = (h1 ? h1.textContent + " | " : "") + C.appName;
     document.getElementById("churchLogo").alt = C.churchName;
     document.getElementById("navAdmin").hidden = !isStaff(u);
     document.querySelector(".back").hidden = name === "home";
@@ -483,9 +488,19 @@
       var d = document.getElementById("confirm");
       if (!d.showModal) return res(window.confirm(msg));
       document.getElementById("confirmMsg").textContent = msg;
-      d.returnValue = "no";
-      d.addEventListener("close", function () { res(d.returnValue === "yes"); }, { once: true });
+      /* 단추 누름을 직접 받습니다. 창이 닫혔다는 신호(close)에만 기대면 일부 환경에서 응답이 오지 않습니다. */
+      var settled = false;
+      function finish(v) {
+        if (settled) return; settled = true;
+        d.removeEventListener("click", onClick); d.removeEventListener("close", onClose);
+        if (d.open) d.close();
+        res(v);
+      }
+      function onClick(e) { var b = e.target.closest("[data-confirm]"); if (b) finish(b.dataset.confirm === "yes"); }
+      function onClose() { finish(false); }
+      d.addEventListener("click", onClick); d.addEventListener("close", onClose);
       d.showModal();
+      d.querySelector('[data-confirm="no"]').focus();
     });
   }
   function done(msg) { save(); render(); toast(msg); }
@@ -606,6 +621,29 @@
         var r = byId("resources", id); if (!r) return;
         if (REMOTE) return remote(function () { return B.resourceStatus(id, "공개", ""); }, "승인하고 공개했습니다.");
         r.status = "공개"; r.note = ""; r.approverId = u.id; log("자료 승인, 공개", r.title); done("승인하고 공개했습니다.");
+      });
+    },
+    "res-del": function (id) {
+      var r = byId("resources", id); if (!r) return;
+      if (!isAdmin(me())) return toast("권한이 없습니다.");
+      ask("‘" + r.title + "’ 자료를 지울까요? 첨부 파일과 신청 기록도 함께 지워지고 되돌릴 수 없습니다.").then(function (ok) {
+        if (!ok) return;
+        if (REMOTE) return remote(function () { return B.resourceDel(id); }, "자료를 지웠습니다.");
+        db.resources = db.resources.filter(function (x) { return x.id !== id; });
+        ["requests", "favorites", "progress", "recent"].forEach(function (k) { db[k] = db[k].filter(function (x) { return x.resourceId !== id; }); });
+        log("자료 지움", r.title); done("자료를 지웠습니다.");
+      });
+    },
+    "course-del": function (id) {
+      var c = byId("courses", id); if (!c) return;
+      if (!isAdmin(me())) return toast("권한이 없습니다.");
+      var n = db.enrollments.filter(function (e) { return e.courseId === id; }).length;
+      ask("‘" + c.title + "’ 교육 일정을 지울까요? " + (n ? "신청 기록 " + n + "건도 함께 지워지고 " : "") + "되돌릴 수 없습니다.").then(function (ok) {
+        if (!ok) return;
+        if (REMOTE) return remote(function () { return B.courseDel(id); }, "교육 일정을 지웠습니다.");
+        db.courses = db.courses.filter(function (x) { return x.id !== id; });
+        db.enrollments = db.enrollments.filter(function (e) { return e.courseId !== id; });
+        log("교육 일정 지움", c.title); done("교육 일정을 지웠습니다.");
       });
     },
     "notice-del": function (id) {

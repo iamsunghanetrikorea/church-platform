@@ -1,4 +1,4 @@
-/* 평신도 배움터: Supabase 연결
+/* 늘사랑 배움 센터: Supabase 연결
  * data.js 의 supabaseUrl, supabaseAnonKey 가 채워져 있을 때만 켜집니다. 비어 있으면 체험 모드로 동작합니다. */
 window.Backend = (function () {
   "use strict";
@@ -128,6 +128,15 @@ window.Backend = (function () {
     memberSet: function (id, patch) { return q(sb.from("profiles").update(patch).eq("id", id).select("id")).then(mustChange); },
     setName: function (name) { return q(sb.rpc("set_my_name", { p_name: name })); },
     noticeAdd: function (title, body) { return q(sb.from("notices").insert({ title: title, body: body })); },
+    /* 자료 지우기: 저장소의 파일을 먼저 지우고 자료를 지웁니다. 내용, 신청, 즐겨찾기 기록은 함께 지워집니다. */
+    resourceDel: function (id) {
+      var st = sb.storage.from(BUCKET);
+      return q(st.list(id, { limit: 100 })).then(function (files) {
+        var keys = (files || []).map(function (f) { return id + "/" + f.name; });
+        return keys.length ? q(st.remove(keys)) : null;
+      }).then(function () { return q(sb.from("resources").delete().eq("id", id).select("id")); }).then(mustChange);
+    },
+    courseDel: function (id) { return q(sb.from("courses").delete().eq("id", id).select("id")).then(mustChange); },
     noticeDel: function (id) { return q(sb.from("notices").delete().eq("id", id)); },
     courseAdd: function (row) { return q(sb.from("courses").insert(row)); },
 
