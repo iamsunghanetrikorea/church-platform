@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko" data-size="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>평신도 배움터</title>
+<meta name="description" content="성경공부 교재, 교육 영상, 신앙 자료를 한곳에서 보고 신청하는 교회 배움터입니다.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#app">본문으로 바로 가기</a>
+
+<header class="topbar">
+  <div class="container topbar-in">
+    <button type="button" class="btn btn-quiet back" data-action="back" hidden>
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      <span>뒤로</span>
+    </button>
+    <a class="brand" href="#/"><span id="churchName">우리교회</span> <strong>평신도 배움터</strong></a>
+    <nav class="mainnav" aria-label="주 메뉴">
+      <a href="#/study" data-nav="study">성경공부</a>
+      <a href="#/videos" data-nav="videos">동영상</a>
+      <a href="#/library" data-nav="library">자료실</a>
+      <a href="#/courses" data-nav="courses">교육 신청</a>
+      <a href="#/upload" data-nav="upload">자료 등록</a>
+      <a href="#/my" data-nav="my">나의 학습</a>
+      <a href="#/admin" data-nav="admin" id="navAdmin" hidden>관리자</a>
+      <a href="#/me" data-nav="me">내 정보</a>
+    </nav>
+    <button type="button" class="btn btn-quiet sizebtn" data-action="size-cycle" aria-label="글자 크기 바꾸기">
+      <span aria-hidden="true">가</span><span id="sizeLabel">보통</span>
+    </button>
+  </div>
+</header>
+
+<main id="app" class="container" tabindex="-1">
+  <h1>평신도 배움터</h1>
+  <p>성경공부 교재, 교육 영상, 신앙 자료를 한곳에서 보고 신청하는 곳입니다.</p>
+  <noscript><p class="notice-box">이 화면은 자바스크립트를 켜야 사용할 수 있습니다. 브라우저 설정에서 자바스크립트를 허용해 주세요.</p></noscript>
+</main>
+
+<footer class="foot">
+  <div class="container">
+    <p>체험용 화면입니다. 입력한 내용은 이 기기에만 저장되며, 실제 회원 정보와 자료는 서버 연결 뒤에 제공됩니다.</p>
+  </div>
+</footer>
+
+<nav class="bottomnav" aria-label="빠른 메뉴">
+  <a href="#/" data-nav="home">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg><span>홈</span>
+  </a>
+  <a href="#/my" data-nav="my">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M9 8h6"/></svg><span>학습</span>
+  </a>
+  <a href="#/library" data-nav="library">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span>자료</span>
+  </a>
+  <a href="#/me" data-nav="me">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8z"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>내 정보</span>
+  </a>
+</nav>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<dialog id="confirm" class="dialog" aria-labelledby="confirmMsg">
+  <form method="dialog">
+    <p id="confirmMsg"></p>
+    <div class="actions">
+      <button class="btn btn-primary" value="yes">예</button>
+      <button class="btn" value="no">아니오</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/data.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
