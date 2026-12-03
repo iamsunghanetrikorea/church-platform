@@ -363,7 +363,10 @@
   V.me = function () {
     var u = me(), s = db.prefs.size;
     return '<h1 tabindex="-1">내 정보</h1>' +
-      (u ? '<dl class="facts"><dt>이름</dt><dd>' + esc(u.name) + "</dd><dt>구분</dt><dd>" + ROLE[u.role] + (isMember(u) ? "" : ", " + STATUS[u.status]) + '</dd></dl><div class="actions">' + (isStaff(u) ? '<a class="btn" href="#/admin">관리 화면 열기</a>' : "") + '<button class="btn" data-action="logout">로그아웃</button></div>'
+      (u ? '<dl class="facts"><dt>이름</dt><dd>' + esc(u.name) + "</dd><dt>구분</dt><dd>" + ROLE[u.role] + (isMember(u) ? "" : ", " + STATUS[u.status]) + '</dd></dl><div class="actions">' + (isStaff(u) ? '<a class="btn" href="#/admin">관리 화면 열기</a>' : "") + '<button class="btn" data-action="logout">로그아웃</button></div>' +
+        '<h2>이름 바꾸기</h2><p>화면과 신청 내역에 보이는 이름입니다.</p><div id="formErr" role="alert" tabindex="-1"></div>' +
+        '<form data-form="name" novalidate><div class="field"><label for="me-name">이름</label><input id="me-name" name="name" type="text" maxlength="40" autocomplete="name" value="' + esc(u.name) + '"></div>' +
+        '<div class="actions"><button class="btn btn-primary">이름 저장하기</button></div></form>'
         : '<p>로그인하지 않았습니다.</p><div class="actions"><a class="btn btn-primary" href="#/login">로그인하기</a></div>') +
       "<h2>글자 크기</h2><p>보기 편한 크기를 눌러 주세요.</p>" +
       '<div class="actions">' + ["보통", "크게", "아주 크게"].map(function (t, i) { return '<button class="btn" data-action="size" data-id="' + (i + 1) + '" aria-pressed="' + (s === i + 1) + '">' + t + "</button>"; }).join("") + "</div>" +
@@ -686,6 +689,15 @@
         if (res && res.session) { flash = "가입했습니다. 교회에서 확인하면 교회 회원 자료를 보실 수 있습니다."; location.hash = "#/"; }
         else flash = "확인 메일을 보냈습니다. 받은 편지에서 확인 단추를 누른 뒤 로그인해 주세요.";
       });
+    },
+    name: function (f) {
+      var u = me(), name = f.name.value.trim(); if (!u) return;
+      if (!name) return showErrors(["이름을 적어 주세요."]);
+      if (name.length > 40) return showErrors(["이름을 40자 이하로 적어 주세요."]);
+      if (name === u.name) return toast("지금 이름과 같습니다.");
+      var msg = "이름을 " + name + "(으)로 바꿨습니다.";
+      if (REMOTE) return remote(function () { return B.setName(name); }, msg);
+      u.name = name; log("이름 변경", name); done(msg);
     },
     link: function (f) {
       var email = f.email.value.trim();

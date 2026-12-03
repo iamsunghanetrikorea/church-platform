@@ -333,6 +333,18 @@ create function public.course_counts() returns table (course_id uuid, approved i
   select e.course_id, count(*)::int from enrollments e where e.status = '승인' group by e.course_id;
 $$;
 
+-- 본인 이름만 바꾸는 전용 함수. 구분과 상태는 바꿀 수 없습니다.
+create or replace function public.set_my_name(p_name text) returns void language plpgsql security definer set search_path = public as $$
+declare
+  v text := trim(coalesce(p_name, ''));
+begin
+  if auth.uid() is null then raise exception 'NOT_MEMBER'; end if;
+  if char_length(v) < 1 or char_length(v) > 40 then raise exception 'BAD_NAME'; end if;
+  update profiles set name = v where id = auth.uid();
+end $$;
+revoke execute on function public.set_my_name(text) from public, anon;
+grant execute on function public.set_my_name(text) to authenticated;
+
 revoke execute on function public.enroll(uuid), public.cancel_enrollment(uuid), public.review_enrollment(uuid, text, text) from public, anon;
 grant execute on function public.enroll(uuid), public.cancel_enrollment(uuid), public.review_enrollment(uuid, text, text) to authenticated;
 

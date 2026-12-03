@@ -126,6 +126,7 @@ window.Backend = (function () {
     fileUrl: function (key) { return q(sb.storage.from(BUCKET).createSignedUrl(key, 300)).then(function (d) { return d.signedUrl; }); },
 
     memberSet: function (id, patch) { return q(sb.from("profiles").update(patch).eq("id", id).select("id")).then(mustChange); },
+    setName: function (name) { return q(sb.rpc("set_my_name", { p_name: name })); },
     noticeAdd: function (title, body) { return q(sb.from("notices").insert({ title: title, body: body })); },
     noticeDel: function (id) { return q(sb.from("notices").delete().eq("id", id)); },
     courseAdd: function (row) { return q(sb.from("courses").insert(row)); },
@@ -137,6 +138,8 @@ window.Backend = (function () {
       if (/FULL/.test(m)) return "정원이 차서 승인할 수 없습니다.";
       if (/CLOSED/.test(m)) return "신청 기간이 지났습니다.";
       if (/REASON_REQUIRED/.test(m)) return "사유를 적어 주세요.";
+      if (/BAD_NAME/.test(m)) return "이름을 1자 이상 40자 이하로 적어 주세요.";
+      if (/Could not find the function/i.test(m) || code === "PGRST202") return "서버에 이 기능이 아직 설치되지 않았습니다. 관리자에게 알려 주세요.";
       if (/NOT_MEMBER/.test(m)) return "가입 승인을 받은 뒤에 이용하실 수 있습니다.";
       if (/NOT_PENDING|NOT_ACTIVE|NO_CHANGE/.test(m)) return "이미 처리된 내용입니다. 화면을 새로 불러왔습니다.";
       if (/FORBIDDEN|row-level security|permission denied/i.test(m) || code === "42501") return "권한이 없습니다.";
