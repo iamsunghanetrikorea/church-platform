@@ -458,8 +458,8 @@
     var name = seg[0] || "home", view = V[name] || V.notfound;
     app.innerHTML = view(seg.slice(1), new URLSearchParams(parts[1] || ""));
     var u = me(), h1 = app.querySelector("h1");
-    document.title = (h1 ? h1.textContent + " | " : "") + "평신도 배움터";
-    document.getElementById("churchName").textContent = C.churchName;
+    document.title = (h1 ? h1.textContent + " | " : "") + C.churchName + " 평신도 배움터";
+    document.getElementById("churchLogo").alt = C.churchName;
     document.getElementById("navAdmin").hidden = !isStaff(u);
     document.querySelector(".back").hidden = name === "home";
     var key = name === "program" ? "home" : name;

@@ -1,7 +1,7 @@
 /* 평신도 배움터: 설정과 체험용 예시 데이터
  * 아래 자료·일정·회원은 모두 화면 확인용 예시입니다. 실제 내용은 교회 담당자가 확정해 등록합니다. */
 window.CONFIG = {
-  churchName: "우리교회",   // 교회명 확정 후 수정
+  churchName: "늘사랑교회",
   helpContact: "",          // 예: "교회 사무실 02-000-0000". 비워 두면 일반 안내 문구가 나옵니다.
   maxFileMB: 20,
   fileTypes: ["pdf", "docx", "pptx", "xlsx", "jpg", "jpeg", "png"],
