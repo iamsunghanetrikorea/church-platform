@@ -10,7 +10,9 @@ window.CONFIG = {
   // Supabase 연결: 두 값을 채우면 서버 모드로, 비워 두면 체험 모드로 동작합니다. (supabase/설정방법.md 참고)
   supabaseUrl: "https://vjwhtjlkbazqgtqakkoh.supabase.co",         // 예: "https://abcdefgh.supabase.co"
   supabaseAnonKey: "sb_publishable_AUUKCjgVuoMl-78lFB1xfg_CowuubX3",     // Project Settings > API 의 anon(public) 키. service_role 키는 절대 넣지 않습니다.
-  supabaseScript: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+  supabaseScript: "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+  // 아이디로 가입한 분의 로그인용 주소 꼬리표. 실제로 메일이 가지 않는 주소여야 하며, 정한 뒤에는 바꾸지 않습니다.
+  idEmailDomain: "member.neulsarang.invalid"
 };
 
 window.CATEGORIES = ["구약", "신약", "성경 인물", "주제별 공부", "통독"];

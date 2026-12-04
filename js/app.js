@@ -161,7 +161,7 @@
     return (u ? '<div class="who"><p class="hello">' + esc(u.name) + ' 님, 반갑습니다.</p><button class="btn" data-action="logout">로그아웃</button></div>' : "") +
       '<h1 tabindex="-1">오신 것을 환영합니다</h1>' +
       (u ? flashBox() : '<section class="panel" aria-labelledby="loginTitle"><h2 id="loginTitle">로그인</h2>' + flashBox() + signinBox("") +
-        (REMOTE ? '<p class="panel-foot">처음 오셨거나 비밀번호가 기억나지 않으면 <a href="#/login">회원 가입과 로그인 도움</a>을 눌러 주세요.</p>' : "") + "</section>") +
+        (REMOTE ? '<p class="panel-foot">처음 오셨으면 <a href="#/login">회원 가입</a>을 눌러 주세요. 아이디나 비밀번호가 기억나지 않으면 교회 사무실에 문의해 주세요.</p>' : "") + "</section>") +
       (isStaff(u) ? '<div class="actions"><a class="btn" href="#/admin">관리자 화면 열기</a></div>' : "") +
       searchForm("search", "", "교재나 영상 이름을 적어 주세요") +
       (u && !isMember(u) ? '<div class="notice-box"><p>' + (u.status === "inactive" ? "이용이 중지된 계정입니다. 교회 사무실에 문의해 주세요." : "가입 확인을 기다리는 중입니다. 교회에서 승인하면 교회 회원 자료를 보고 신청하실 수 있습니다.") + "</p></div>" : "") +
@@ -342,7 +342,7 @@
 
   /* 로그인 칸: 홈 화면과 관리자 화면에서 함께 씁니다. next 는 로그인한 뒤 갈 곳입니다. */
   function authField(id, name, label, type, auto, hint) {
-    return '<div class="field"><label for="' + id + '">' + label + '</label><input id="' + id + '" name="' + name + '" type="' + type + '" autocomplete="' + auto + '"' + (type === "email" ? ' inputmode="email" autocapitalize="off"' : "") + ">" + (hint ? '<p class="hint">' + hint + "</p>" : "") + "</div>";
+    return '<div class="field"><label for="' + id + '">' + label + '</label><input id="' + id + '" name="' + name + '" type="' + type + '" autocomplete="' + auto + '"' + (type === "email" ? ' inputmode="email" autocapitalize="off"' : type === "tel" ? ' inputmode="tel"' : auto === "username" ? ' autocapitalize="off" spellcheck="false"' : "") + ">" + (hint ? '<p class="hint">' + hint + "</p>" : "") + "</div>";
   }
   function authShowPw(id) { return '<div class="field"><label class="check"><input type="checkbox" data-change="showpw" data-target="' + id + '"><span>비밀번호 보이게 하기</span></label></div>'; }
   function signinBox(next, staffOnly) {
@@ -353,7 +353,7 @@
         }).join("") + "</div>";
     }
     return '<div id="formErr" role="alert" tabindex="-1"></div><form data-form="signin" data-next="' + next + '" novalidate>' +
-      authField("si-email", "email", "이메일", "email", "username") + authField("si-pw", "password", "비밀번호", "password", "current-password") + authShowPw("si-pw") +
+      authField("si-id", "loginId", "아이디", "text", "username", "이메일로 가입하신 분은 이메일을 적어 주세요.") + authField("si-pw", "password", "비밀번호", "password", "current-password") + authShowPw("si-pw") +
       '<div class="actions"><button class="btn btn-primary btn-block">로그인</button></div></form>';
   }
   function flashBox() { var t = flash && Date.now() - flashAt < 60000 ? flash : ""; return t ? '<div class="notice-box ok"><p>' + esc(t) + "</p></div>" : ""; }
@@ -363,11 +363,16 @@
     if (me()) return '<h1 tabindex="-1">회원 가입</h1><p>이미 로그인하셨습니다.</p><div class="actions"><a class="btn btn-primary" href="#/">처음 화면으로</a></div>';
     if (!REMOTE) return '<h1 tabindex="-1">로그인</h1>' + signinBox("");
     return '<h1 tabindex="-1">회원 가입</h1>' + flashBox() + '<div id="formErr" role="alert" tabindex="-1"></div>' +
-      "<p>이름과 이메일로 가입하면 교회에서 확인한 뒤 이용하실 수 있습니다.</p>" +
-      '<form data-form="signup" novalidate>' + authField("su-name", "name", "이름", "text", "name") + authField("su-email", "email", "이메일", "email", "email") + authField("su-pw", "password", "비밀번호", "password", "new-password", "8자 이상으로 정해 주세요.") + authShowPw("su-pw") +
-      '<div class="field"><label class="check"><input type="checkbox" name="agree"><span>이름과 이메일을 교회 교육 안내와 신청 처리에 쓰는 데 동의합니다.</span></label></div>' +
+      "<p>아이디, 이름, 비밀번호만 적으면 가입됩니다. 가입한 뒤 교회에서 확인하면 이용하실 수 있습니다.</p>" +
+      '<form data-form="signup" novalidate>' +
+      authField("su-id", "loginId", "아이디", "text", "username", "영문 소문자와 숫자로 4자 이상. 로그인할 때 씁니다.") +
+      authField("su-name", "name", "이름", "text", "name") +
+      authField("su-pw", "password", "비밀번호", "password", "new-password", "8자 이상으로 정해 주세요.") + authShowPw("su-pw") +
+      authField("su-email", "email", "이메일 (적지 않아도 됩니다)", "email", "email") +
+      authField("su-phone", "phone", "휴대폰 번호 (적지 않아도 됩니다)", "tel", "tel", "교육 안내를 받을 번호입니다. 예: 010-1234-5678") +
+      '<div class="field"><label class="check"><input type="checkbox" name="agree"><span>이름과 적은 연락처를 교회 교육 안내와 신청 처리에 쓰는 데 동의합니다.</span></label></div>' +
       '<div class="actions"><button class="btn btn-primary btn-block">가입하기</button></div></form>' +
-      "<h2>비밀번호가 기억나지 않을 때</h2><p>이메일을 적으면 로그인 주소를 보내 드립니다. 받은 편지에서 그 주소를 누르면 바로 들어옵니다.</p>" +
+      "<h2>이메일로 가입하신 분</h2><p>가입할 때 쓴 이메일을 적으면 로그인 주소를 보내 드립니다. 아이디로 가입하신 분은 교회 사무실에 문의해 주세요.</p>" +
       '<form data-form="link" novalidate>' + authField("ln-email", "email", "이메일", "email", "email") + '<div class="actions"><button class="btn btn-block">로그인 주소 받기</button></div></form>' +
       '<h2>이미 가입하셨나요?</h2><div class="actions"><a class="btn" href="#/">처음 화면에서 로그인하기</a></div>';
   };
@@ -375,10 +380,15 @@
   V.me = function () {
     var u = me(), s = db.prefs.size;
     return '<h1 tabindex="-1">내 정보</h1>' +
-      (u ? '<dl class="facts"><dt>이름</dt><dd>' + esc(u.name) + "</dd><dt>구분</dt><dd>" + ROLE[u.role] + (isMember(u) ? "" : ", " + STATUS[u.status]) + '</dd></dl><p>로그아웃은 처음 화면에서 합니다.</p><div class="actions"><a class="btn" href="#/">처음 화면으로</a></div>' +
+      (u ? '<dl class="facts"><dt>이름</dt><dd>' + esc(u.name) + "</dd>" + (u.loginId ? "<dt>아이디</dt><dd>" + esc(u.loginId) + "</dd>" : "") + "<dt>구분</dt><dd>" + ROLE[u.role] + (isMember(u) ? "" : ", " + STATUS[u.status]) + '</dd></dl><p>로그아웃은 처음 화면에서 합니다.</p><div class="actions"><a class="btn" href="#/">처음 화면으로</a></div>' +
         '<h2>이름 바꾸기</h2><p>화면과 신청 내역에 보이는 이름입니다.</p><div id="formErr" role="alert" tabindex="-1"></div>' +
         '<form data-form="name" novalidate><div class="field"><label for="me-name">이름</label><input id="me-name" name="name" type="text" maxlength="40" autocomplete="name" value="' + esc(u.name) + '"></div>' +
-        '<div class="actions"><button class="btn btn-primary">이름 저장하기</button></div></form>'
+        '<div class="actions"><button class="btn btn-primary">이름 저장하기</button></div></form>' +
+        "<h2>연락처</h2><p>적지 않아도 됩니다. 지우고 저장하면 서버에서도 지워집니다.</p>" +
+        '<form data-form="contact" novalidate>' +
+        '<div class="field"><label for="me-email">이메일</label><input id="me-email" name="email" type="email" inputmode="email" autocapitalize="off" autocomplete="email" maxlength="120" value="' + esc(u.email) + '"></div>' +
+        '<div class="field"><label for="me-phone">휴대폰 번호</label><input id="me-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="' + esc(u.phone) + '"></div>' +
+        '<div class="actions"><button class="btn btn-primary">연락처 저장하기</button></div></form>'
         : '<p>로그인하지 않았습니다. 로그인은 처음 화면에서 합니다.</p><div class="actions"><a class="btn btn-primary" href="#/">처음 화면에서 로그인하기</a></div>') +
       "<h2>글자 크기</h2><p>보기 편한 크기를 눌러 주세요.</p>" +
       '<div class="actions">' + ["보통", "크게", "아주 크게"].map(function (t, i) { return '<button class="btn" data-action="size" data-id="' + (i + 1) + '" aria-pressed="' + (s === i + 1) + '">' + t + "</button>"; }).join("") + "</div>" +
@@ -402,7 +412,7 @@
     }
     if (tab === "members" && isAdmin(u)) {
       h += '<h2>회원 권한</h2><div class="tablewrap"><table><thead><tr><th>이름</th><th>구분</th><th>상태</th></tr></thead><tbody>' + db.users.map(function (m) {
-        return "<tr><td>" + esc(m.name) + '</td><td><label class="visually-hidden" for="role-' + m.id + '">' + esc(m.name) + ' 구분</label><select id="role-' + m.id + '" data-change="role" data-id="' + m.id + '"' + (m.id === u.id ? " disabled" : "") + ">" +
+        return "<tr><td>" + esc(m.name) + (m.loginId ? '<br><span class="small muted">아이디 ' + esc(m.loginId) + "</span>" : "") + (m.phone ? '<br><span class="small muted">' + esc(m.phone) + "</span>" : "") + (m.email ? '<br><span class="small muted">' + esc(m.email) + "</span>" : "") + '</td><td><label class="visually-hidden" for="role-' + m.id + '">' + esc(m.name) + ' 구분</label><select id="role-' + m.id + '" data-change="role" data-id="' + m.id + '"' + (m.id === u.id ? " disabled" : "") + ">" +
           Object.keys(ROLE).map(function (k) { return '<option value="' + k + '"' + (m.role === k ? " selected" : "") + ">" + ROLE[k] + "</option>"; }).join("") + "</select></td>" +
           '<td><label class="visually-hidden" for="st-' + m.id + '">' + esc(m.name) + ' 상태</label><select id="st-' + m.id + '" data-change="status" data-id="' + m.id + '"' + (m.id === u.id ? " disabled" : "") + ">" +
           Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (m.status === k ? " selected" : "") + ">" + STATUS[k] + "</option>"; }).join("") + "</select></td></tr>";
@@ -688,6 +698,8 @@
     box.innerHTML = '<div class="notice-box err"><p>아래 내용을 확인해 주세요.</p><ul>' + list.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul></div>";
     box.focus(); box.scrollIntoView({ block: "start" });
   }
+  function idOk(s) { return /^[a-z0-9][a-z0-9._-]{3,19}$/.test(s); }
+  function phoneOk(s) { var n = s.replace(/[^0-9]/g, ""); return /^[0-9+ -]+$/.test(s) && n.length >= 9 && n.length <= 13; }
   function emailOk(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); }
 
   var F = {
@@ -727,23 +739,34 @@
       log("교육 일정 올림", v("title")); done("교육 일정을 올렸습니다.");
     },
     signin: function (f) {
-      var email = f.email.value.trim(), pw = f.password.value, errs = [], next = f.dataset.next;
-      if (!emailOk(email)) errs.push("이메일 주소를 정확히 적어 주세요.");
+      var id = f.loginId.value.trim(), pw = f.password.value, errs = [], next = f.dataset.next;
+      if (!id) errs.push("아이디를 적어 주세요.");
+      else if (id.indexOf("@") >= 0 ? !emailOk(id) : !idOk(id.toLowerCase())) errs.push("아이디를 다시 확인해 주세요. 영문과 숫자로 되어 있습니다.");
       if (!pw) errs.push("비밀번호를 적어 주세요.");
       if (errs.length) return showErrors(errs);
-      remote(function () { return B.signIn(email, pw); }, function () { var u = me(); return (u ? u.name + " 님, " : "") + "반갑습니다."; }, function () { location.hash = next === "admin" ? "#/admin" : "#/"; });
+      remote(function () { return B.signIn(id, pw); }, function () { var u = me(); return (u ? u.name + " 님, " : "") + "반갑습니다."; }, function () { location.hash = next === "admin" ? "#/admin" : "#/"; });
     },
     signup: function (f) {
-      var name = f.name.value.trim(), email = f.email.value.trim(), pw = f.password.value, errs = [];
+      var id = f.loginId.value.trim().toLowerCase(), name = f.name.value.trim(), pw = f.password.value, email = f.email.value.trim(), phone = f.phone.value.trim(), errs = [];
+      if (!idOk(id)) errs.push("아이디는 영문 소문자와 숫자로 4자 이상 20자 이하로 적어 주세요.");
       if (!name) errs.push("이름을 적어 주세요.");
-      if (!emailOk(email)) errs.push("이메일 주소를 정확히 적어 주세요.");
       if (pw.length < 8) errs.push("비밀번호를 8자 이상으로 정해 주세요.");
+      if (email && !emailOk(email)) errs.push("이메일 주소를 정확히 적어 주세요. 쓰지 않으려면 비워 두세요.");
+      if (phone && !phoneOk(phone)) errs.push("휴대폰 번호를 다시 확인해 주세요. 쓰지 않으려면 비워 두세요.");
       if (!f.agree.checked) errs.push("개인정보 이용에 동의하는 칸에 표시해 주세요.");
       if (errs.length) return showErrors(errs);
-      remote(function () { return B.signUp(name, email, pw); }, "가입 신청을 받았습니다.", function (res) {
+      remote(function () { return B.signUp({ loginId: id, name: name, password: pw, email: email, phone: phone }); }, "가입 신청을 받았습니다.", function (res) {
         if (res && res.session) { setFlash("가입했습니다. 교회에서 확인하면 교회 회원 자료를 보실 수 있습니다."); location.hash = "#/"; }
-        else setFlash("확인 메일을 보냈습니다. 받은 편지에서 확인 단추를 누른 뒤 로그인해 주세요.");
+        else setFlash("가입 신청은 받았지만 아직 로그인할 수 없습니다. 서버의 이메일 확인 설정이 켜져 있습니다. 교회 사무실에 알려 주세요.");
       });
+    },
+    contact: function (f) {
+      var u = me(), email = f.email.value.trim(), phone = f.phone.value.trim(), errs = []; if (!u) return;
+      if (email && !emailOk(email)) errs.push("이메일 주소를 정확히 적어 주세요. 쓰지 않으려면 비워 두세요.");
+      if (phone && !phoneOk(phone)) errs.push("휴대폰 번호를 다시 확인해 주세요. 쓰지 않으려면 비워 두세요.");
+      if (errs.length) return showErrors(errs);
+      if (REMOTE) return remote(function () { return B.setContact(email, phone); }, "연락처를 저장했습니다.");
+      u.email = email; u.phone = phone; done("연락처를 저장했습니다.");
     },
     name: function (f) {
       var u = me(), name = f.name.value.trim(); if (!u) return;

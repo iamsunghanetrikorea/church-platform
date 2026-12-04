@@ -14,6 +14,7 @@ window.Backend = (function () {
     return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
   }
   function one(x) { return Array.isArray(x) ? x[0] || null : x || null; }
+  function authEmail(id) { id = String(id).trim().toLowerCase(); return id.indexOf("@") >= 0 ? id : id + "@" + C.idEmailDomain; }
   function back() { return location.origin + location.pathname; }
 
   function loadScript() {
@@ -57,7 +58,7 @@ window.Backend = (function () {
         function link(x) { return { userId: x.user_id, resourceId: x.resource_id, at: day(x.created_at || x.updated_at || x.viewed_at) }; }
         return {
           session: { userId: uid },
-          users: a[0].map(function (x) { return { id: x.id, name: x.name, role: x.role, status: x.status }; }),
+          users: a[0].map(function (x) { return { id: x.id, name: x.name, role: x.role, status: x.status, loginId: x.login_id || "", email: x.contact_email || "", phone: x.phone || "" }; }),
           programs: a[1].map(function (x) { return { id: x.id, name: x.name, desc: x.description, icon: x.icon, managerId: x.manager_id }; }),
           resources: a[2].map(function (x) {
             var c = one(x.resource_contents) || {};
@@ -82,8 +83,12 @@ window.Backend = (function () {
   var api = {
     enabled: enabled, init: init, loadAll: loadAll,
 
-    signIn: function (email, password) { return q(sb.auth.signInWithPassword({ email: email, password: password })); },
-    signUp: function (name, email, password) { return q(sb.auth.signUp({ email: email, password: password, options: { data: { name: name }, emailRedirectTo: back() } })); },
+    /* 아이디는 로그인용 주소로 바꿔서 씁니다. '@'가 들어 있으면 이메일로 가입한 계정으로 봅니다. */
+    signIn: function (idOrEmail, password) { return q(sb.auth.signInWithPassword({ email: authEmail(idOrEmail), password: password })); },
+    signUp: function (m) {
+      return q(sb.auth.signUp({ email: authEmail(m.loginId), password: m.password, options: { data: { name: m.name, login_id: m.loginId, contact_email: m.email || "", phone: m.phone || "" } } }));
+    },
+    setContact: function (email, phone) { return q(sb.rpc("set_my_contact", { p_email: email, p_phone: phone })); },
     sendLink: function (email) { return q(sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: false, emailRedirectTo: back() } })); },
     signOut: function () { return q(sb.auth.signOut()); },
 
@@ -152,9 +157,13 @@ window.Backend = (function () {
       if (/NOT_MEMBER/.test(m)) return "가입 승인을 받은 뒤에 이용하실 수 있습니다.";
       if (/NOT_PENDING|NOT_ACTIVE|NO_CHANGE/.test(m)) return "이미 처리된 내용입니다. 화면을 새로 불러왔습니다.";
       if (/FORBIDDEN|row-level security|permission denied/i.test(m) || code === "42501") return "권한이 없습니다.";
-      if (/Invalid login credentials/i.test(m)) return "이메일이나 비밀번호가 맞지 않습니다. 다시 확인해 주세요.";
-      if (/Email not confirmed/i.test(m)) return "가입할 때 받은 이메일에서 확인 단추를 먼저 눌러 주세요.";
-      if (/already registered|already been registered/i.test(m)) return "이미 가입된 이메일입니다. 로그인해 주세요.";
+      if (/Invalid login credentials/i.test(m)) return "아이디나 비밀번호가 맞지 않습니다. 다시 확인해 주세요.";
+      if (/Email not confirmed/i.test(m)) return "가입 확인이 아직 끝나지 않았습니다. 교회 사무실에 문의해 주세요.";
+      if (/already registered|already been registered/i.test(m)) return "이미 쓰고 있는 아이디입니다. 다른 아이디를 적어 주세요.";
+      if (/BAD_EMAIL/.test(m)) return "이메일 주소를 정확히 적어 주세요.";
+      if (/BAD_PHONE/.test(m)) return "휴대폰 번호를 다시 확인해 주세요.";
+      if (/email address .* is invalid|invalid format|validate email/i.test(m)) return "이 아이디로는 가입할 수 없습니다. 관리자에게 알려 주세요.";
+      if (/signups? (are )?disabled|not allowed/i.test(m) && !/otp/i.test(m)) return "지금은 가입을 받지 않습니다. 교회 사무실에 문의해 주세요.";
       if (/Password should be|weak/i.test(m)) return "비밀번호를 8자 이상으로 정해 주세요.";
       if (/rate limit|too many/i.test(m)) return "잠시 뒤에 다시 눌러 주세요.";
       if (/Signups not allowed for otp|user not found/i.test(m)) return "가입되지 않은 이메일입니다.";
