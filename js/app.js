@@ -55,10 +55,8 @@
     calendar: '<path d="M4 6h16v14H4z"/><path d="M4 10h16M8 3v5M16 3v5"/>',
     upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
     person: '<path d="M12 12a4 4 0 100-8 4 4 0 000 8z"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
-    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
     check: '<path d="M5 12l5 5 9-10"/>',
     sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9a4 4 0 010 6"/>',
-    mic: '<path d="M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3z"/><path d="M6 11a6 6 0 0012 0M12 17v4"/>',
     star: '<path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.3l-5.6 3 1.2-6.3L3 9.6l6.3-.8z"/>',
     people: '<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5M15 14.6c3.2-.4 7 1 7 4.4"/>',
     openbook: '<path d="M3 5h7a2 2 0 012 2v13a2 2 0 00-2-2H3z"/><path d="M21 5h-7a2 2 0 00-2 2v13a2 2 0 012-2h7z"/>',
@@ -123,13 +121,6 @@
   function resList(items, emptyMsg) {
     return items.length ? '<ul class="plain rows">' + items.map(resRow).join("") + "</ul>" : empty(emptyMsg || "아직 올라온 자료가 없습니다.");
   }
-  function searchForm(base, q, label, keep) {
-    var voice = (window.SpeechRecognition || window.webkitSpeechRecognition) ? '<button type="button" class="btn" data-action="voice" aria-label="말로 검색하기">' + icon("mic") + "</button>" : "";
-    var hidden = Object.keys(keep || {}).map(function (k) { return keep[k] ? '<input type="hidden" name="' + k + '" value="' + esc(keep[k]) + '">' : ""; }).join("");
-    return '<form class="search" role="search" data-form="search" data-base="' + base + '">' + hidden +
-      '<label class="visually-hidden" for="q">' + esc(label) + '</label><input id="q" name="q" type="search" value="' + esc(q || "") + '" placeholder="' + esc(label) + '" autocomplete="off">' + voice +
-      '<button class="btn btn-primary">' + icon("search") + "<span>찾기</span></button></form>";
-  }
   function match(r, q) {
     if (!q) return true;
     q = q.trim().toLowerCase();
@@ -145,10 +136,10 @@
   function listView(o, p) {
     var cur = p.get(o.key) || "", q = p.get("q") || "";
     var items = visible().filter(o.pick).filter(function (r) { return (!cur || r[o.field] === cur) && match(r, q); }).reverse();
-    var keepQ = {}; keepQ.q = q; var keepC = {}; keepC[o.key] = cur;
-    return '<h1 tabindex="-1">' + o.title + "</h1><p>" + o.intro + "</p>" + searchForm(o.base, q, o.title + " 안에서 찾기", keepC) +
+    var keepQ = {}; keepQ.q = q;
+    return '<h1 tabindex="-1">' + o.title + "</h1><p>" + o.intro + "</p>" +
       (o.options ? chips(o.base, o.key, o.options, cur, keepQ) : "") +
-      (items.length ? resList(items) : empty(q || cur ? "찾으시는 자료가 없습니다. 다른 낱말로 찾아보시거나 전체 보기를 눌러 주세요." : "아직 올라온 자료가 없습니다.", q || cur ? href(o.base) : "", "전체 보기"));
+      (items.length ? resList(items) : empty(q || cur ? "이 분류에는 아직 자료가 없습니다. 전체 보기를 눌러 주세요." : "아직 올라온 자료가 없습니다.", q || cur ? href(o.base) : "", "전체 보기"));
   }
 
   /* ---------- 화면 ---------- */
@@ -163,7 +154,6 @@
       (u ? flashBox() : '<section class="panel" aria-labelledby="loginTitle"><h2 id="loginTitle">로그인</h2>' + flashBox() + signinBox("") +
         (REMOTE ? '<p class="panel-foot">처음 오셨으면 <a href="#/login">회원 가입</a>을 눌러 주세요. 아이디나 비밀번호가 기억나지 않으면 교회 사무실에 문의해 주세요.</p>' : "") + "</section>") +
       (isStaff(u) ? '<div class="actions"><a class="btn" href="#/admin">관리자 화면 열기</a></div>' : "") +
-      searchForm("search", "", "교재나 영상 이름을 적어 주세요") +
       (u && !isMember(u) ? '<div class="notice-box"><p>' + (u.status === "inactive" ? "이용이 중지된 계정입니다. 교회 사무실에 문의해 주세요." : "가입 확인을 기다리는 중입니다. 교회에서 승인하면 교회 회원 자료를 보고 신청하실 수 있습니다.") + "</p></div>" : "") +
       "<h2>추천 성경공부</h2>" +
       '<div class="programs">' + db.programs.map(function (p) {
@@ -178,15 +168,8 @@
       "<h2>새로 올라온 자료</h2>" + resList(news);
   };
 
-  V.search = function (a, p) {
-    var q = p.get("q") || "";
-    var items = q ? visible().filter(function (r) { return match(r, q); }) : [];
-    return '<h1 tabindex="-1">찾기</h1>' + searchForm("search", q, "교재나 영상 이름을 적어 주세요") +
-      (q ? "<p>" + esc("‘" + q + "’") + " 찾은 결과는 " + items.length + "건입니다.</p>" + (items.length ? resList(items) : empty("찾으시는 자료가 없습니다. 낱말을 짧게 줄여서 다시 찾아보세요.", "#/study", "성경공부 전체 보기")) : "<p>찾고 싶은 낱말을 적고 찾기를 눌러 주세요.</p>");
-  };
-
   V.study = function (a, p) {
-    return listView({ title: "성경공부", base: "study", intro: "분류를 고르거나 이름으로 찾아보세요.", key: "cat", field: "category", options: window.CATEGORIES, pick: function (r) { return r.type === "교재"; } }, p);
+    return listView({ title: "성경공부", base: "study", intro: "분류를 골라 보세요.", key: "cat", field: "category", options: window.CATEGORIES, pick: function (r) { return r.type === "교재"; } }, p);
   };
   V.videos = function (a, p) {
     return listView({ title: "동영상", base: "videos", intro: "보고 싶은 강의를 눌러 주세요.", key: "cat", field: "category", options: window.CATEGORIES, pick: function (r) { return r.type === "강의 영상"; } }, p);
@@ -569,13 +552,6 @@
       t.onend = function () { if (el.isConnected) el.querySelector("span").textContent = "소리로 듣기"; };
       el.querySelector("span").textContent = "듣기 멈추기"; s.speak(t);
     },
-    voice: function (id, el) {
-      var Rec = window.SpeechRecognition || window.webkitSpeechRecognition, form = el.closest("form"), rec = new Rec();
-      rec.lang = "ko-KR";
-      rec.onresult = function (e) { form.q.value = e.results[0][0].transcript; form.requestSubmit(); };
-      rec.onerror = function () { toast("소리를 알아듣지 못했습니다. 다시 눌러서 말씀해 주세요."); };
-      toast("찾을 낱말을 말씀해 주세요."); rec.start();
-    },
     /* 비공개 저장소의 파일은 5분 동안만 열리는 주소를 받아서 엽니다. */
     "file-open": function (id) {
       var r = byId("resources", id); if (!REMOTE || !r || !r.storageKey) return;
@@ -703,10 +679,6 @@
   function emailOk(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); }
 
   var F = {
-    search: function (f) {
-      var p = {}; new FormData(f).forEach(function (v, k) { p[k] = String(v).trim(); });
-      location.hash = href(f.dataset.base, p);
-    },
     reject: function (f) {
       guard(function (u) {
         var why = f.reason.value.trim(), r = R[f.dataset.actionName], id = f.dataset.id;

@@ -106,9 +106,6 @@ body[data-mode="admin"] .mainnav, body[data-mode="admin"] .bottomnav { display: 
 body[data-mode="admin"] { padding-bottom: 0; }
 
 /* 검색 */
-.search { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-block: var(--space-md); }
-.search input { flex: 1 1 14rem; min-width: 0; }
-.search .btn-primary { flex: 1 1 auto; }
 input[type="text"], input[type="tel"], input[type="email"], input[type="password"], input[type="search"], input[type="url"], input[type="date"], input[type="number"], select, textarea { width: 100%; min-height: var(--control); padding: var(--space-sm) var(--space-md); border: 2px solid var(--color-ink-2); border-radius: var(--radius-control); background: var(--color-paper-hi); color: var(--color-ink); font-size: var(--text-md); }
 textarea { min-height: 7rem; line-height: 1.6; }
 input[type="file"] { width: 100%; padding: var(--space-sm); border: 2px dashed var(--color-ink-2); border-radius: var(--radius-card); background: var(--color-paper-hi); }
