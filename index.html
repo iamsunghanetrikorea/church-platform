@@ -24,12 +24,19 @@
       <a href="#/courses" data-nav="courses">교육 신청</a>
       <a href="#/upload" data-nav="upload">자료 등록</a>
       <a href="#/my" data-nav="my">나의 학습</a>
-      <a href="#/admin" data-nav="admin" id="navAdmin" hidden>관리자</a>
       <a href="#/me" data-nav="me">내 정보</a>
     </nav>
     <button type="button" class="btn btn-quiet sizebtn" data-action="size-cycle" aria-label="글자 크기 바꾸기">
       <span aria-hidden="true">가</span><span id="sizeLabel">보통</span>
     </button>
+  </div>
+  <div class="adminbar" id="adminBar" hidden>
+    <div class="container adminbar-in">
+      <strong>관리자 화면</strong>
+      <span id="adminWho"></span>
+      <button type="button" class="btn" id="adminOut" data-action="logout" hidden>로그아웃</button>
+      <a class="btn" href="#/">성도 화면으로 나가기</a>
+    </div>
   </div>
 </header>
 

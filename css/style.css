@@ -87,6 +87,24 @@ ul.plain { list-style: none; margin: 0; padding: 0; }
   body { padding-bottom: 0; }
 }
 
+/* 홈의 인사와 로그인 칸 */
+.who { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+.who .hello { margin: 0; }
+.panel { max-width: 34rem; margin-block: var(--space-md) var(--space-lg); padding: var(--space-lg); border: 2px solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-hi); }
+.panel h2 { margin: 0 0 var(--space-md); padding: 0; border: 0; }
+.panel .field { margin-bottom: var(--space-md); }
+.panel-foot { margin-top: var(--space-md); }
+.panel-foot a { font-weight: 700; }
+
+/* 관리자 화면: 성도 화면의 메뉴를 감추고 관리자 띠를 보여 줍니다. */
+.adminbar { background: var(--color-ink); color: var(--color-paper); }
+.adminbar-in { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); padding-block: var(--space-xs); }
+.adminbar strong { font-size: var(--text-lg); }
+.adminbar span { margin-right: auto; }
+.adminbar .btn { min-height: 2.75rem; border-color: var(--color-paper); }
+body[data-mode="admin"] .mainnav, body[data-mode="admin"] .bottomnav { display: none; }
+body[data-mode="admin"] { padding-bottom: 0; }
+
 /* 검색 */
 .search { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-block: var(--space-md); }
 .search input { flex: 1 1 14rem; min-width: 0; }

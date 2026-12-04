@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var C = window.CONFIG, app = document.getElementById("app");
-  var B = window.Backend, REMOTE = B.enabled, busy = false, ready = false, flash = "";
+  var B = window.Backend, REMOTE = B.enabled, busy = false, ready = false, flash = "", flashAt = 0;
 
   /* ---------- 저장소 ---------- */
   var db;
@@ -79,8 +79,9 @@
   function empty(msg, btnHref, btnText) {
     return '<div class="empty"><p>' + esc(msg) + "</p>" + (btnHref ? '<div class="actions"><a class="btn" href="' + btnHref + '">' + esc(btnText) + "</a></div>" : "") + "</div>";
   }
+  function setFlash(t) { flash = t; flashAt = Date.now(); }
   function needLogin(what) {
-    return '<h1 tabindex="-1">' + esc(what) + '</h1><div class="notice-box"><p>이 화면은 로그인한 뒤에 볼 수 있습니다.</p></div><div class="actions"><a class="btn btn-primary" href="#/login">로그인하기</a><a class="btn" href="#/">처음 화면으로</a></div>';
+    return '<h1 tabindex="-1">' + esc(what) + '</h1><div class="notice-box"><p>이 화면은 로그인한 뒤에 볼 수 있습니다.</p></div><div class="actions"><a class="btn btn-primary" href="#/">처음 화면에서 로그인하기</a></div>';
   }
 
   /* ---------- 권한 ---------- */
@@ -157,9 +158,12 @@
     var u = me();
     var menu = [["study", "book", "성경공부"], ["videos", "play", "동영상"], ["library", "folder", "자료실"], ["courses", "calendar", "교육 신청"], ["upload", "upload", "자료 등록"], ["my", "person", "나의 학습"]];
     var news = visible().slice(-3).reverse();
-    return (u ? '<p class="hello">' + esc(u.name) + " 님, 반갑습니다.</p>" : "") +
-      '<h1 tabindex="-1">오신 것을 환영합니다</h1>' + searchForm("search", "", "교재나 영상 이름을 적어 주세요") +
-      (u ? "" : '<div class="actions"><a class="btn btn-primary" href="#/login">로그인하기</a></div>') +
+    return (u ? '<div class="who"><p class="hello">' + esc(u.name) + ' 님, 반갑습니다.</p><button class="btn" data-action="logout">로그아웃</button></div>' : "") +
+      '<h1 tabindex="-1">오신 것을 환영합니다</h1>' +
+      (u ? flashBox() : '<section class="panel" aria-labelledby="loginTitle"><h2 id="loginTitle">로그인</h2>' + flashBox() + signinBox("") +
+        (REMOTE ? '<p class="panel-foot">처음 오셨거나 비밀번호가 기억나지 않으면 <a href="#/login">회원 가입과 로그인 도움</a>을 눌러 주세요.</p>' : "") + "</section>") +
+      (isStaff(u) ? '<div class="actions"><a class="btn" href="#/admin">관리자 화면 열기</a></div>' : "") +
+      searchForm("search", "", "교재나 영상 이름을 적어 주세요") +
       (u && !isMember(u) ? '<div class="notice-box"><p>' + (u.status === "inactive" ? "이용이 중지된 계정입니다. 교회 사무실에 문의해 주세요." : "가입 확인을 기다리는 중입니다. 교회에서 승인하면 교회 회원 자료를 보고 신청하실 수 있습니다.") + "</p></div>" : "") +
       "<h2>추천 성경공부</h2>" +
       '<div class="programs">' + db.programs.map(function (p) {
@@ -232,7 +236,7 @@
       "<dt>저작권</dt><dd>" + esc(r.rights) + "</dd><dt>공개 범위</dt><dd>" + esc(r.visibility) + "</dd></dl>";
 
     if (!open) {
-      if (!u) h += '<div class="notice-box"><p>이 교재는 신청한 뒤에 볼 수 있습니다. 먼저 로그인해 주세요.</p></div><div class="actions"><a class="btn btn-primary" href="#/login">로그인하기</a></div>';
+      if (!u) h += '<div class="notice-box"><p>이 교재는 신청한 뒤에 볼 수 있습니다. 먼저 로그인해 주세요.</p></div><div class="actions"><a class="btn btn-primary" href="#/">처음 화면에서 로그인하기</a></div>';
       else if (q && q.status === "신청") h += '<div class="notice-box"><p>신청하셨습니다. 담당자가 승인하면 이 화면에서 바로 보실 수 있습니다.</p></div><div class="actions"><button class="btn" data-action="req-cancel" data-id="' + q.id + '">신청 취소하기</button></div>';
       else {
         if (q && q.status === "반려") h += '<div class="notice-box err"><p>신청이 반려되었습니다. 사유: ' + esc(q.reason || "적힌 사유가 없습니다.") + "</p></div>";
@@ -336,38 +340,46 @@
       "<h2>내가 올린 자료</h2>" + resList(mine, "올린 자료가 없습니다.");
   };
 
-  V.login = function () {
-    if (REMOTE) {
-      var note = flash; flash = "";
-      function field(id, name, label, type, auto, hint) {
-        return '<div class="field"><label for="' + id + '">' + label + '</label><input id="' + id + '" name="' + name + '" type="' + type + '" autocomplete="' + auto + '"' + (type === "email" ? ' inputmode="email" autocapitalize="off"' : "") + ">" + (hint ? '<p class="hint">' + hint + "</p>" : "") + "</div>";
-      }
-      function showPw(id) { return '<div class="field"><label class="check"><input type="checkbox" data-change="showpw" data-target="' + id + '"><span>비밀번호 보이게 하기</span></label></div>'; }
-      if (me()) return '<h1 tabindex="-1">로그인</h1><p>이미 로그인하셨습니다.</p><div class="actions"><a class="btn btn-primary" href="#/">처음 화면으로</a></div>';
-      return '<h1 tabindex="-1">로그인</h1>' + (note ? '<div class="notice-box ok"><p>' + esc(note) + "</p></div>" : "") + '<div id="formErr" role="alert" tabindex="-1"></div>' +
-        '<form data-form="signin" novalidate>' + field("si-email", "email", "이메일", "email", "username") + field("si-pw", "password", "비밀번호", "password", "current-password") + showPw("si-pw") +
-        '<div class="actions"><button class="btn btn-primary btn-block">로그인</button></div></form>' +
-        "<h2>처음 오셨나요?</h2><p>이름과 이메일로 가입하면 교회에서 확인한 뒤 이용하실 수 있습니다.</p>" +
-        '<form data-form="signup" novalidate>' + field("su-name", "name", "이름", "text", "name") + field("su-email", "email", "이메일", "email", "email") + field("su-pw", "password", "비밀번호", "password", "new-password", "8자 이상으로 정해 주세요.") + showPw("su-pw") +
-        '<div class="field"><label class="check"><input type="checkbox" name="agree"><span>이름과 이메일을 교회 교육 안내와 신청 처리에 쓰는 데 동의합니다.</span></label></div>' +
-        '<div class="actions"><button class="btn btn-block">가입하기</button></div></form>' +
-        "<h2>비밀번호가 기억나지 않을 때</h2><p>이메일을 적으면 로그인 주소를 보내 드립니다. 받은 편지에서 그 주소를 누르면 바로 들어옵니다.</p>" +
-        '<form data-form="link" novalidate>' + field("ln-email", "email", "이메일", "email", "email") + '<div class="actions"><button class="btn btn-block">로그인 주소 받기</button></div></form>';
+  /* 로그인 칸: 홈 화면과 관리자 화면에서 함께 씁니다. next 는 로그인한 뒤 갈 곳입니다. */
+  function authField(id, name, label, type, auto, hint) {
+    return '<div class="field"><label for="' + id + '">' + label + '</label><input id="' + id + '" name="' + name + '" type="' + type + '" autocomplete="' + auto + '"' + (type === "email" ? ' inputmode="email" autocapitalize="off"' : "") + ">" + (hint ? '<p class="hint">' + hint + "</p>" : "") + "</div>";
+  }
+  function authShowPw(id) { return '<div class="field"><label class="check"><input type="checkbox" data-change="showpw" data-target="' + id + '"><span>비밀번호 보이게 하기</span></label></div>'; }
+  function signinBox(next, staffOnly) {
+    if (!REMOTE) {
+      return "<p>체험판에서는 아래에서 한 분을 골라 들어갑니다.</p>" + '<div class="actions">' +
+        db.users.filter(function (u) { return u.status === "active" && (!staffOnly || isStaff(u)); }).slice(0, 3).map(function (u) {
+          return '<button class="btn btn-block" data-action="login" data-id="' + u.id + '" data-next="' + next + '">' + esc(u.name) + " (" + ROLE[u.role] + ")으로 들어가기</button>";
+        }).join("") + "</div>";
     }
-    return '<h1 tabindex="-1">로그인</h1><p>체험판에서는 아래에서 한 분을 골라 들어갑니다. 실제 서비스에서는 교회가 승인한 계정으로 로그인합니다.</p><div class="actions">' +
-      db.users.filter(function (u) { return u.status === "active"; }).slice(0, 3).map(function (u) {
-        return '<button class="btn btn-block" data-action="login" data-id="' + u.id + '">' + esc(u.name) + " (" + ROLE[u.role] + ")으로 들어가기</button>";
-      }).join("") + "</div>";
+    return '<div id="formErr" role="alert" tabindex="-1"></div><form data-form="signin" data-next="' + next + '" novalidate>' +
+      authField("si-email", "email", "이메일", "email", "username") + authField("si-pw", "password", "비밀번호", "password", "current-password") + authShowPw("si-pw") +
+      '<div class="actions"><button class="btn btn-primary btn-block">로그인</button></div></form>';
+  }
+  function flashBox() { var t = flash && Date.now() - flashAt < 60000 ? flash : ""; return t ? '<div class="notice-box ok"><p>' + esc(t) + "</p></div>" : ""; }
+
+  /* 가입과 로그인 도움. 로그인 자체는 홈 화면에서 합니다. */
+  V.login = function () {
+    if (me()) return '<h1 tabindex="-1">회원 가입</h1><p>이미 로그인하셨습니다.</p><div class="actions"><a class="btn btn-primary" href="#/">처음 화면으로</a></div>';
+    if (!REMOTE) return '<h1 tabindex="-1">로그인</h1>' + signinBox("");
+    return '<h1 tabindex="-1">회원 가입</h1>' + flashBox() + '<div id="formErr" role="alert" tabindex="-1"></div>' +
+      "<p>이름과 이메일로 가입하면 교회에서 확인한 뒤 이용하실 수 있습니다.</p>" +
+      '<form data-form="signup" novalidate>' + authField("su-name", "name", "이름", "text", "name") + authField("su-email", "email", "이메일", "email", "email") + authField("su-pw", "password", "비밀번호", "password", "new-password", "8자 이상으로 정해 주세요.") + authShowPw("su-pw") +
+      '<div class="field"><label class="check"><input type="checkbox" name="agree"><span>이름과 이메일을 교회 교육 안내와 신청 처리에 쓰는 데 동의합니다.</span></label></div>' +
+      '<div class="actions"><button class="btn btn-primary btn-block">가입하기</button></div></form>' +
+      "<h2>비밀번호가 기억나지 않을 때</h2><p>이메일을 적으면 로그인 주소를 보내 드립니다. 받은 편지에서 그 주소를 누르면 바로 들어옵니다.</p>" +
+      '<form data-form="link" novalidate>' + authField("ln-email", "email", "이메일", "email", "email") + '<div class="actions"><button class="btn btn-block">로그인 주소 받기</button></div></form>' +
+      '<h2>이미 가입하셨나요?</h2><div class="actions"><a class="btn" href="#/">처음 화면에서 로그인하기</a></div>';
   };
 
   V.me = function () {
     var u = me(), s = db.prefs.size;
     return '<h1 tabindex="-1">내 정보</h1>' +
-      (u ? '<dl class="facts"><dt>이름</dt><dd>' + esc(u.name) + "</dd><dt>구분</dt><dd>" + ROLE[u.role] + (isMember(u) ? "" : ", " + STATUS[u.status]) + '</dd></dl><div class="actions">' + (isStaff(u) ? '<a class="btn" href="#/admin">관리 화면 열기</a>' : "") + '<button class="btn" data-action="logout">로그아웃</button></div>' +
+      (u ? '<dl class="facts"><dt>이름</dt><dd>' + esc(u.name) + "</dd><dt>구분</dt><dd>" + ROLE[u.role] + (isMember(u) ? "" : ", " + STATUS[u.status]) + '</dd></dl><p>로그아웃은 처음 화면에서 합니다.</p><div class="actions"><a class="btn" href="#/">처음 화면으로</a></div>' +
         '<h2>이름 바꾸기</h2><p>화면과 신청 내역에 보이는 이름입니다.</p><div id="formErr" role="alert" tabindex="-1"></div>' +
         '<form data-form="name" novalidate><div class="field"><label for="me-name">이름</label><input id="me-name" name="name" type="text" maxlength="40" autocomplete="name" value="' + esc(u.name) + '"></div>' +
         '<div class="actions"><button class="btn btn-primary">이름 저장하기</button></div></form>'
-        : '<p>로그인하지 않았습니다.</p><div class="actions"><a class="btn btn-primary" href="#/login">로그인하기</a></div>') +
+        : '<p>로그인하지 않았습니다. 로그인은 처음 화면에서 합니다.</p><div class="actions"><a class="btn btn-primary" href="#/">처음 화면에서 로그인하기</a></div>') +
       "<h2>글자 크기</h2><p>보기 편한 크기를 눌러 주세요.</p>" +
       '<div class="actions">' + ["보통", "크게", "아주 크게"].map(function (t, i) { return '<button class="btn" data-action="size" data-id="' + (i + 1) + '" aria-pressed="' + (s === i + 1) + '">' + t + "</button>"; }).join("") + "</div>" +
       "<h2>화면 색</h2><p>글자가 흐리게 보이면 진한 화면을 켜 주세요.</p>" +
@@ -378,11 +390,12 @@
   };
 
   V.admin = function (a, p) {
-    var u = me(); if (!u) return needLogin("관리자");
-    if (!isStaff(u)) return '<h1 tabindex="-1">관리자</h1><div class="notice-box err"><p>이 화면은 교육 담당자와 관리자만 볼 수 있습니다.</p></div><div class="actions"><a class="btn" href="#/">처음 화면으로</a></div>';
+    var u = me();
+    if (!u) return '<h1 tabindex="-1">관리자 로그인</h1><p>교육 담당자와 관리자만 들어올 수 있습니다.</p><section class="panel">' + signinBox("admin", true) + "</section>";
+    if (!isStaff(u)) return '<h1 tabindex="-1">관리자 화면</h1><div class="notice-box err"><p>' + esc(u.name) + ' 님은 관리자 화면을 볼 수 없습니다. 이 화면은 교육 담당자와 관리자만 볼 수 있습니다.</p></div>';
     var tabs = [["", "승인 대기"], ["stats", "통계"], ["logs", "변경 이력"]];
     if (isAdmin(u)) tabs.splice(1, 0, ["members", "회원 권한"], ["resources", "자료 관리"], ["courses", "교육 일정"], ["notices", "공지"]);
-    var tab = p.get("tab") || "", h = '<h1 tabindex="-1">관리자</h1><nav class="chips" aria-label="관리 메뉴">' +
+    var tab = p.get("tab") || "", h = '<h1 tabindex="-1">' + esc(tabs.filter(function (t) { return t[0] === (p.get("tab") || ""); }).map(function (t) { return t[1]; })[0] || "승인 대기") + '</h1><nav class="chips" aria-label="관리 메뉴">' +
       tabs.map(function (t) { return '<a class="chip" href="' + href("admin", { tab: t[0] }) + '"' + (tab === t[0] ? ' aria-current="true"' : "") + ">" + t[1] + "</a>"; }).join("") + "</nav>";
     function rejectForm(action, id, label) {
       return "<details><summary>" + label + '</summary><form data-form="reject" data-action-name="' + action + '" data-id="' + id + '"><div class="field"><label for="why-' + id + '">사유</label><textarea id="why-' + id + '" name="reason" maxlength="200"></textarea></div><button class="btn">' + label + " 확정</button></form></details>";
@@ -465,7 +478,11 @@
     var u = me(), h1 = app.querySelector("h1");
     document.title = (h1 ? h1.textContent + " | " : "") + C.appName;
     document.getElementById("churchLogo").alt = C.churchName;
-    document.getElementById("navAdmin").hidden = !isStaff(u);
+    document.body.dataset.mode = name === "admin" ? "admin" : "member";
+    document.getElementById("adminBar").hidden = name !== "admin";
+    document.getElementById("adminWho").textContent = name === "admin" && u ? u.name + " 님" : "";
+    document.getElementById("adminOut").hidden = !u;
+    if (name !== "home" && name !== "login") flash = "";
     document.querySelector(".back").hidden = name === "home";
     var key = name === "program" ? "home" : name;
     document.querySelectorAll("[data-nav]").forEach(function (a) { if (a.dataset.nav === key) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
@@ -511,10 +528,10 @@
   var A = {
     back: function () { if (history.length > 1) history.back(); else location.hash = "#/"; },
     reload: function () { location.reload(); },
-    login: function (id) { if (REMOTE) return; db.session.userId = id; log("로그인", userName(id)); save(); location.hash = "#/"; render(); toast(userName(id) + " 님, 반갑습니다."); },
+    login: function (id, el) { if (REMOTE) return; db.session.userId = id; log("로그인", userName(id)); save(); location.hash = el && el.dataset.next === "admin" ? "#/admin" : "#/"; render(); toast(userName(id) + " 님, 반갑습니다."); },
     logout: function () {
-      if (REMOTE) return remote(function () { return B.signOut(); }, "로그아웃했습니다.", function () { location.hash = "#/"; });
-      db.session.userId = null; save(); location.hash = "#/"; render(); toast("로그아웃했습니다.");
+      if (REMOTE) return remote(function () { return B.signOut(); }, "로그아웃했습니다.", function () { if (!/^#\/admin/.test(location.hash)) location.hash = "#/"; });
+      db.session.userId = null; save(); if (!/^#\/admin/.test(location.hash)) location.hash = "#/"; render(); toast("로그아웃했습니다.");
     },
     size: function (id) { db.prefs.size = +id; applyPrefs(); done("글자 크기를 바꿨습니다."); },
     "size-cycle": function () { db.prefs.size = db.prefs.size % 3 + 1; applyPrefs(); save(); if (/^#\/me/.test(location.hash)) render(); toast("글자 크기: " + ["보통", "크게", "아주 크게"][db.prefs.size - 1]); },
@@ -580,7 +597,7 @@
     },
     "enroll-apply": function (id) {
       var u = me(), c = byId("courses", id); if (!c) return;
-      if (!u) { location.hash = "#/login"; return toast("먼저 로그인해 주세요."); }
+      if (!u) { location.hash = "#/"; return toast("먼저 처음 화면에서 로그인해 주세요."); }
       if (active(myEnroll(c, u))) return toast("이미 신청하신 교육입니다.");
       if (today() > c.deadline) return toast("신청 기간이 지났습니다.");
       function msg(st) { return st === "대기" ? "대기 신청을 했습니다. 자리가 나면 안내합니다." : "신청했습니다. 나의 학습에서 결과를 볼 수 있습니다."; }
@@ -710,11 +727,11 @@
       log("교육 일정 올림", v("title")); done("교육 일정을 올렸습니다.");
     },
     signin: function (f) {
-      var email = f.email.value.trim(), pw = f.password.value, errs = [];
+      var email = f.email.value.trim(), pw = f.password.value, errs = [], next = f.dataset.next;
       if (!emailOk(email)) errs.push("이메일 주소를 정확히 적어 주세요.");
       if (!pw) errs.push("비밀번호를 적어 주세요.");
       if (errs.length) return showErrors(errs);
-      remote(function () { return B.signIn(email, pw); }, function () { var u = me(); return (u ? u.name + " 님, " : "") + "반갑습니다."; }, function () { location.hash = "#/"; });
+      remote(function () { return B.signIn(email, pw); }, function () { var u = me(); return (u ? u.name + " 님, " : "") + "반갑습니다."; }, function () { location.hash = next === "admin" ? "#/admin" : "#/"; });
     },
     signup: function (f) {
       var name = f.name.value.trim(), email = f.email.value.trim(), pw = f.password.value, errs = [];
@@ -724,8 +741,8 @@
       if (!f.agree.checked) errs.push("개인정보 이용에 동의하는 칸에 표시해 주세요.");
       if (errs.length) return showErrors(errs);
       remote(function () { return B.signUp(name, email, pw); }, "가입 신청을 받았습니다.", function (res) {
-        if (res && res.session) { flash = "가입했습니다. 교회에서 확인하면 교회 회원 자료를 보실 수 있습니다."; location.hash = "#/"; }
-        else flash = "확인 메일을 보냈습니다. 받은 편지에서 확인 단추를 누른 뒤 로그인해 주세요.";
+        if (res && res.session) { setFlash("가입했습니다. 교회에서 확인하면 교회 회원 자료를 보실 수 있습니다."); location.hash = "#/"; }
+        else setFlash("확인 메일을 보냈습니다. 받은 편지에서 확인 단추를 누른 뒤 로그인해 주세요.");
       });
     },
     name: function (f) {
@@ -740,7 +757,7 @@
     link: function (f) {
       var email = f.email.value.trim();
       if (!emailOk(email)) return showErrors(["이메일 주소를 정확히 적어 주세요."]);
-      remote(function () { return B.sendLink(email); }, "메일을 보냈습니다.", function () { flash = "로그인 주소를 메일로 보냈습니다. 받은 편지에서 주소를 누르면 바로 들어옵니다."; });
+      remote(function () { return B.sendLink(email); }, "메일을 보냈습니다.", function () { setFlash("로그인 주소를 메일로 보냈습니다. 받은 편지에서 주소를 누르면 바로 들어옵니다."); });
     },
     upload: function (f, mode) {
       var u = me(); if (!u) return;
